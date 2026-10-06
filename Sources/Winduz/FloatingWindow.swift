@@ -16,8 +16,13 @@ private func buildTimestamp() -> String {
     return "[\(fmt.string(from: date))]"
 }
 
+final class WindowState: ObservableObject {
+    @Published var showHelp = false
+}
+
 final class FloatingWindowController {
     private var panel: NSPanel?
+    private let state = WindowState()
 
     func toggle() {
         if let panel, panel.isVisible, panel.isKeyWindow {
@@ -33,8 +38,14 @@ final class FloatingWindowController {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    func showHelp() {
+        state.showHelp = true
+        show()
+    }
+
     private func buildPanel() {
         let view = FavoritesView(
+            state: state,
             onOpen: { path in
                 Launcher.openPath(path)
             },

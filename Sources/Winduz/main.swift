@@ -59,6 +59,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let showItem = NSMenuItem(title: "Show Window", action: #selector(toggleWindow), keyEquivalent: "w")
         showItem.target = self
         menu.addItem(showItem)
+        let helpItem = NSMenuItem(title: "Help", action: #selector(showHelp), keyEquivalent: "/")
+        helpItem.target = self
+        menu.addItem(helpItem)
         menu.addItem(NSMenuItem(
             title: "Quit Winduz",
             action: #selector(NSApplication.terminate(_:)),
@@ -68,6 +71,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func toggleWindow() {
         windowController.toggle()
+    }
+
+    @objc func showHelp() {
+        windowController.showHelp()
     }
 
     @objc func openFavorite(_ sender: NSMenuItem) {

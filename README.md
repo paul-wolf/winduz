@@ -57,6 +57,7 @@ swift run Winduz
 - **Floating window** — a pinnable, always-on-top panel with a filter box and selectable list.
 - **Global hotkey** — `⌘⌥W` toggles the floating window from anywhere.
 - **Keyboard nav in the window** — type to filter, arrow keys to move, Enter to open, Esc to clear or hide.
+- **Built-in help** — the `?` button (or `⌘/`), the menu's Help item, and `wz cheat` all show the same cheat sheet, including the `wz` functions and aliases found in your `~/.zshrc`.
 - **Pin toggle** — inside the window, toggle between `.floating` and normal levels.
 - **Recently used first** — favorites are sorted by last-used timestamp.
 - **Visit tracking** — optional zsh hook records every `cd` into `visits.jsonl` with frecency scoring.
@@ -67,13 +68,17 @@ swift run Winduz
 
 ```
 wz                            # list favorites (default)
-wz ls [--tab]                 # list favorites; --tab for machine-readable name<TAB>path
+wz ls [--all] [--tab]         # list favorites; --all adds most used projects (the menu's list); --tab for name<TAB>path
 wz add [path] [--name N]      # add favorite; path defaults to $PWD, name defaults to basename
-wz rm <name|path>             # remove favorite
-wz open <name|path|dir>       # open a favorite or any directory in Ghostty+tmux
-wz touch <name|path>          # mark as recently used (bumps it to the top)
-wz visit <path>               # record a visit (for chpwd hook)
-wz top [-l N]                 # top visited directories by frecency
+wz rm [name|path]             # remove favorite (defaults to $PWD)
+wz open [name|path|dir]       # open a favorite or any directory in Ghostty+tmux
+wz touch [name|path]          # mark as recently used (bumps it to the top)
+wz visit [path]               # record a visit (for chpwd hook)
+wz top [-l N] [--tree]        # top visited directories by frecency; --tree rolls up to git checkouts
+wz find <words...>            # search every visited or noted directory by name, path or note
+wz note [dir] [text...]       # set a note, or with no text generate a description; --ai, --all, --refresh, --clear, --list
+wz info [name|dir]            # visit history for a directory's tree (defaults to $PWD)
+wz cheat                      # every command, shell function and keyboard shortcut
 ```
 
 Examples:
@@ -84,6 +89,19 @@ wz add ~/prj/foo --name foo
 wz open foo
 wz open /tmp                        # works with arbitrary dirs, not just favorites
 ```
+
+## Directory descriptions
+
+```sh
+wz note ~/yew.io/hmrc tax records   # your own words; always shown in preference to anything generated
+wz note ~/prj/foo                   # no text: generate a description from the directory's contents
+wz note --all                       # do that for every visited project and favorite
+wz note ~/prj/foo --ai              # also ask Claude for a one-phrase summary
+wz note ~/prj/foo --ai --dry-run    # print exactly what would be sent, and stop
+wz note --all --ai -l 20            # AI summaries for the 20 most used
+```
+
+Generation is local: it reads file names, the README's opening lines and the git config. `--ai` is opt-in and runs the `claude` CLI; it is sent those facts plus top-level file and directory names, never file contents.
 
 ## Shell integration (zsh)
 
@@ -112,6 +130,7 @@ wzgo() {
 autoload -U add-zsh-hook
 _wz_visit() { wz visit "$PWD" &!; }
 add-zsh-hook chpwd _wz_visit
+_wz_visit   # also record the directory each new shell starts in
 ```
 
 Then `source ~/.zshrc`.
@@ -121,15 +140,17 @@ Then `source ~/.zshrc`.
 | Key           | Action                                    |
 |---------------|-------------------------------------------|
 | `⌘⌥W`         | Toggle the window (global, hides if focused) |
-| typing        | Filter the list                           |
+| typing        | Search names, paths and notes across all history |
 | `↑` / `↓`     | Move selection                            |
 | `Enter`       | Open selected                             |
 | `Esc`         | Clear filter if non-empty, else hide window |
+| `⌘/`          | Toggle help                               |
 | click         | Open that row                             |
 
 ## Storage
 
 - `~/Library/Application Support/Winduz/favorites.json` — favorites list (pretty JSON).
 - `~/Library/Application Support/Winduz/visits.jsonl` — append-only visit log (JSON per line).
+- `~/Library/Application Support/Winduz/notes.json` — per-directory records: your note plus a generated summary and facts (kind, languages, git remote, file types). Visit data is not copied here; it stays in the visit log.
 
-Both are plain text; edit or back up freely.
+All are plain text; edit or back up freely.
