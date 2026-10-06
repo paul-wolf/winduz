@@ -16,6 +16,10 @@ echo "Building release..."
 swift build -c release
 
 mkdir -p "$BIN"
+# Remove before copying: overwriting a binary in place keeps its inode, and
+# macOS then kills the new one at launch ("Code Signature Invalid") because it
+# still has the old signature cached for that inode.
+rm -f "$BIN/Winduz" "$BIN/wz"
 cp .build/release/Winduz "$BIN/Winduz"
 cp .build/release/wz "$BIN/wz"
 echo "Installed: $BIN/Winduz"
