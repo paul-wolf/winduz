@@ -47,6 +47,10 @@ public enum Help {
                 HelpItem("Esc", "Clear filter, else hide window"),
                 HelpItem("⌘/", "Toggle this help"),
             ]),
+            HelpSection(title: "Menu bar", items: [
+                HelpItem("typing", "Search all history from the box at the top of the menu"),
+                HelpItem("Enter", "Open the top result, or the highlighted one after ↑ / ↓"),
+            ]),
             HelpSection(title: "Files", items: [
                 HelpItem(abbreviate(Store.shared.fileURL.path), "Favorites"),
                 HelpItem(abbreviate(VisitLog.shared.fileURL.path), "Visit log"),

@@ -3,12 +3,29 @@ import Carbon.HIToolbox
 import Foundation
 import WinduzCore
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSSearchFieldDelegate {
     var statusItem: NSStatusItem!
     let menu = NSMenu()
     let windowController = FloatingWindowController()
     var watcher: FileWatcher?
     var hotKey: GlobalHotKey?
+
+    // Search box at the top of the menu. Kept as one item for the menu's
+    // lifetime so it holds focus while the entries below are replaced.
+    let searchField = NSSearchField(frame: NSRect(x: 12, y: 4, width: 336, height: 24))
+    lazy var searchItem: NSMenuItem = {
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 360, height: 32))
+        container.autoresizingMask = [.width]
+        searchField.autoresizingMask = [.width]
+        searchField.placeholderString = "Search all directories"
+        searchField.delegate = self
+        container.addSubview(searchField)
+        let item = NSMenuItem()
+        item.view = container
+        return item
+    }()
+    private var allEntries: [ScoredEntry] = []
+    private var shownEntries: [ScoredEntry] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -35,15 +52,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         rebuildMenu()
     }
 
+    func menuWillOpen(_ menu: NSMenu) {
+        // The field only has a window once the menu is on screen, and the
+        // menu runs its own event-tracking loop, so ask in the common modes.
+        RunLoop.main.perform(inModes: [.common]) { [searchField] in
+            searchField.window?.makeFirstResponder(searchField)
+        }
+    }
+
     private func rebuildMenu() {
-        menu.removeAllItems()
-        let entries = Ranker.unifiedList()
-        if entries.isEmpty {
-            let empty = NSMenuItem(title: "No favorites — add with `wz add`", action: nil, keyEquivalent: "")
+        searchField.stringValue = ""
+        allEntries = Ranker.allEntries()
+        if menu.items.first !== searchItem {
+            menu.removeAllItems()
+            menu.addItem(searchItem)
+        }
+        fillMenu()
+    }
+
+    /// Replace everything below the search box for the current query.
+    private func fillMenu() {
+        while menu.items.count > 1 { menu.removeItem(at: 1) }
+
+        let query = searchField.stringValue.trimmingCharacters(in: .whitespaces)
+        shownEntries = query.isEmpty
+            ? Ranker.unifiedList()
+            : Ranker.search(query, in: allEntries, limit: 30)
+
+        if shownEntries.isEmpty {
+            let title = query.isEmpty ? "No favorites — add with `wz add`" : "No match"
+            let empty = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             empty.isEnabled = false
             menu.addItem(empty)
         } else {
-            for entry in entries {
+            for entry in shownEntries {
                 let indicator = entry.isFavorite ? "★ " : ""
                 let item = NSMenuItem(
                     title: "\(indicator)\(entry.name)  —  \(entry.path)",
@@ -52,6 +94,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 )
                 item.target = self
                 item.representedObject = entry.path
+                // While searching, show the description: it is often what matched.
+                if !query.isEmpty, let note = entry.note {
+                    if #available(macOS 14.4, *) { item.subtitle = note } else { item.toolTip = note }
+                }
                 menu.addItem(item)
             }
         }
@@ -67,6 +113,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         ))
+    }
+
+    func controlTextDidChange(_ notification: Notification) {
+        fillMenu()
+    }
+
+    /// Enter in the search box opens the top result.
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard selector == #selector(NSResponder.insertNewline(_:)), let first = shownEntries.first else { return false }
+        menu.cancelTracking()
+        Launcher.openPath(first.path)
+        return true
     }
 
     @objc func toggleWindow() {
