@@ -1,7 +1,7 @@
 import Foundation
 
 /// Opt-in: asks Claude (through the `claude` CLI) for a one-phrase description
-/// of a directory. It is sent the directory's facts and the names of its
+/// of a directory, plus the words someone might search for it by. It is sent the directory's facts and the names of its
 /// top-level entries — never file contents.
 public enum Summarizer {
     public enum Failure: Error, CustomStringConvertible {
@@ -21,8 +21,37 @@ public enum Summarizer {
         Reply with one short phrase, at most 12 words, saying what the directory is for. \
         Prefer its real-world purpose (tax records, client invoices, drone firmware) over a list \
         of file types. Use only the facts given; do not guess beyond them. \
-        Reply with the phrase alone: no quotes, no preamble, no trailing full stop.
+        Then, on a second line starting "keywords:", give up to 8 comma-separated lowercase \
+        words the owner might type when looking for this directory and that are not already in \
+        the phrase: plain-language synonyms, the topic, and what any abbreviation or \
+        organisation name stands for (hmrc -> tax, irs -> tax, k8s -> kubernetes). \
+        Reply with those two lines alone: no quotes, no preamble, no trailing full stop.
         """
+
+    public struct Result: Equatable {
+        public let summary: String
+        public let keywords: [String]
+    }
+
+    /// Split the reply into the phrase and the `keywords:` line, wherever that falls.
+    static func parse(_ reply: String) -> Result? {
+        var phrase: String?
+        var keywords: [String] = []
+        for raw in reply.components(separatedBy: "\n") {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty { continue }
+            if line.lowercased().hasPrefix("keywords:") {
+                for word in line.dropFirst("keywords:".count).lowercased().split(separator: ",") {
+                    let word = word.trimmingCharacters(in: CharacterSet(charactersIn: "\"'. "))
+                    if !word.isEmpty, !keywords.contains(word) { keywords.append(word) }
+                }
+            } else if phrase == nil {
+                phrase = line.trimmingCharacters(in: CharacterSet(charactersIn: "\"'. "))
+            }
+        }
+        guard let phrase, !phrase.isEmpty else { return nil }
+        return Result(summary: String(phrase.prefix(160)), keywords: Array(keywords.prefix(8)))
+    }
 
     /// Exactly what is sent, so it can be shown before anything leaves the machine.
     public static func prompt(for path: String, facts: DirFacts) -> String {
@@ -41,7 +70,7 @@ public enum Summarizer {
         return lines.joined(separator: "\n")
     }
 
-    public static func summarize(_ path: String, facts: DirFacts, timeout: TimeInterval = 90) throws -> String {
+    public static func summarize(_ path: String, facts: DirFacts, timeout: TimeInterval = 90) throws -> Result {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         // No tools and a neutral working directory: the model sees the prompt and nothing else.
@@ -70,13 +99,10 @@ public enum Summarizer {
         task.waitUntilExit()
 
         if task.terminationStatus == 127 { throw Failure.notInstalled }
-        let phrase = out.trimmingCharacters(in: .whitespacesAndNewlines)
-            .components(separatedBy: "\n").first?
-            .trimmingCharacters(in: CharacterSet(charactersIn: "\"'. ")) ?? ""
-        guard task.terminationStatus == 0, !phrase.isEmpty else {
+        guard task.terminationStatus == 0, let result = parse(out) else {
             let detail = (err.isEmpty ? out : err).trimmingCharacters(in: .whitespacesAndNewlines)
             throw Failure.failed(detail.isEmpty ? "exit \(task.terminationStatus)" : String(detail.prefix(300)))
         }
-        return String(phrase.prefix(160))
+        return result
     }
 }

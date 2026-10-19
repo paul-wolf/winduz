@@ -96,7 +96,7 @@ wz open /tmp                        # works with arbitrary dirs, not just favori
 wz note ~/yew.io/hmrc tax records   # your own words; always shown in preference to anything generated
 wz note ~/prj/foo                   # no text: generate a description from the directory's contents
 wz note --all                       # do that for every visited project and favorite
-wz note ~/prj/foo --ai              # also ask Claude for a one-phrase summary
+wz note ~/prj/foo --ai              # also ask Claude for a summary and search keywords
 wz note ~/prj/foo --ai --dry-run    # print exactly what would be sent, and stop
 wz note --all --ai -l 20            # AI summaries for the 20 most used
 ```

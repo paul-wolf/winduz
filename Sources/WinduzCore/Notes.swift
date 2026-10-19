@@ -23,6 +23,8 @@ public struct DirRecord: Codable, Equatable {
     public var summary: String?
     /// One-phrase description written by Claude, only when asked for with `--ai`.
     public var aiSummary: String?
+    /// Words to find it by that the summary doesn't contain ("tax" for an hmrc folder), also from `--ai`.
+    public var aiKeywords: [String]?
     public var facts: DirFacts?
     public var generatedAt: Date?
 
@@ -39,6 +41,7 @@ public struct DirRecord: Codable, Equatable {
         parts += facts?.languages ?? []
         parts += facts?.fileTypes.keys.sorted() ?? []
         parts += facts?.subdirs ?? []
+        parts += aiKeywords ?? []
         return parts.joined(separator: " ")
     }
 
@@ -91,8 +94,11 @@ public final class Notes {
         }
     }
 
-    public func setAISummary(_ text: String, for path: String) throws {
-        try update(path) { $0.aiSummary = text }
+    public func setAISummary(_ text: String, keywords: [String], for path: String) throws {
+        try update(path) {
+            $0.aiSummary = text
+            $0.aiKeywords = keywords
+        }
     }
 
     public func remove(_ path: String) throws {

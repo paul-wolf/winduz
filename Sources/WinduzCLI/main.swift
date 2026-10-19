@@ -218,7 +218,7 @@ extension Winduz {
             discussion: """
                 With no text, shows the directory's record, generating a description \
                 from its contents if there is none yet. That is done locally; --ai \
-                additionally asks Claude for a one-phrase summary (--dry-run shows \
+                additionally asks Claude for a one-phrase summary and search keywords (--dry-run shows \
                 what would be sent). The directory can lead: \
                 `wz note ~/yew.io/hmrc tax records`. A first word is only taken as the \
                 directory if it is written as a path (starts with /, ~ or .).
@@ -234,7 +234,7 @@ extension Winduz {
         @Flag(name: .long, help: "Regenerate the description from the directory's contents. Your own note is kept.")
         var refresh: Bool = false
 
-        @Flag(name: .long, help: "Also ask Claude for a one-phrase summary. Sends the facts and top-level file names, never file contents.")
+        @Flag(name: .long, help: "Also ask Claude for a one-phrase summary and search keywords. Sends the facts and top-level file names, never file contents.")
         var ai: Bool = false
 
         @Flag(name: .long, help: "With --ai: print what would be sent and stop.")
@@ -302,9 +302,11 @@ extension Winduz {
                 let (facts, summary) = Describer.describe(path)
                 try Notes.shared.setGenerated(facts: facts, summary: summary, for: path)
             }
-            if ai, force || Notes.shared.record(for: path)?.aiSummary == nil,
+            // Summaries from before keywords existed count as missing.
+            if ai, force || Notes.shared.record(for: path)?.aiKeywords == nil,
                let facts = Notes.shared.record(for: path)?.facts {
-                try Notes.shared.setAISummary(Summarizer.summarize(path, facts: facts), for: path)
+                let result = try Summarizer.summarize(path, facts: facts)
+                try Notes.shared.setAISummary(result.summary, keywords: result.keywords, for: path)
             }
         }
 
@@ -318,7 +320,7 @@ extension Winduz {
                 var isDir: ObjCBool = false
                 guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue else { return false }
                 if refresh { return true }
-                return records[path]?.facts == nil || (ai && records[path]?.aiSummary == nil)
+                return records[path]?.facts == nil || (ai && records[path]?.aiKeywords == nil)
             }.prefix(limit ?? (ai ? 20 : .max))
 
             if todo.isEmpty { print("nothing to describe"); return }
@@ -343,6 +345,7 @@ extension Winduz {
             var rows: [(String, String)] = []
             if let note = record.note { rows.append(("note", note)) }
             if let ai = record.aiSummary { rows.append(("ai", ai)) }
+            if let words = record.aiKeywords, !words.isEmpty { rows.append(("keywords", words.joined(separator: ", "))) }
             if let summary = record.summary { rows.append(("summary", summary)) }
             if let facts = record.facts {
                 rows.append(("kind", facts.kind))
