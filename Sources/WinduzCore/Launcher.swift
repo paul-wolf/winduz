@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 #if canImport(AppKit)
 import AppKit
@@ -74,34 +75,47 @@ public enum Launcher {
     }
 
     public static func spawnGhostty(tmuxArgs: [String]) {
-        // Write a temp script so no argument gets misinterpreted by login(1).
-        // #!/bin/zsh -l loads the user's PATH (Homebrew etc.) before exec'ing tmux.
-        let tmuxLine = (["tmux"] + tmuxArgs).joined(separator: " ")
-        let script = "#!/bin/zsh -l\nexec \(tmuxLine)\n"
-
-        let tmpURL = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("winduz-\(UUID().uuidString).sh")
-        do {
-            try script.write(to: tmpURL, atomically: true, encoding: .utf8)
-            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tmpURL.path)
-        } catch {
-            NSLog("winduz: failed to write launch script: \(error)")
-            return
-        }
-
+        guard let script = launchScript(tmuxArgs: tmuxArgs) else { return }
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        task.arguments = ["-na", "Ghostty", "--args", "--command=\(tmpURL.path)"]
+        task.arguments = ["-na", "Ghostty", "--args", "--command=\(script.path)"]
         do {
             try task.run()
         } catch {
             NSLog("winduz: failed to launch Ghostty: \(error)")
         }
+    }
 
-        // Remove the script after Ghostty has had time to exec it.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
-            try? FileManager.default.removeItem(at: tmpURL)
+    /// A script that execs tmux, so no argument gets misinterpreted by login(1).
+    /// `#!/bin/zsh -l` loads the user's PATH (Homebrew etc.) first.
+    ///
+    /// Scripts are named after their content and never deleted: Ghostty can
+    /// run the command long after launch (a slow cold start, or a window it
+    /// restores later), and a script removed by then fails with "No such file".
+    /// There is one per distinct command, so they don't pile up.
+    static func launchScript(tmuxArgs: [String]) -> URL? {
+        let tmuxLine = (["tmux"] + tmuxArgs).map(shellQuote).joined(separator: " ")
+        let script = "#!/bin/zsh -l\nexec \(tmuxLine)\n"
+        let digest = SHA256.hash(data: Data(script.utf8)).prefix(6).map { String(format: "%02x", $0) }.joined()
+        // ~/Library/Caches has no space in its path; Ghostty passes the command through a shell.
+        let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Winduz", isDirectory: true)
+        let url = dir.appendingPathComponent("launch-\(digest).sh")
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try script.write(to: url, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        } catch {
+            NSLog("winduz: failed to write launch script: \(error)")
+            return nil
         }
+        return url
+    }
+
+    /// Single-quote for the shell unless the word is plainly safe.
+    static func shellQuote(_ word: String) -> String {
+        if !word.isEmpty, word.allSatisfy({ $0.isLetter || $0.isNumber || "-_./:=@%+,".contains($0) }) { return word }
+        return "'" + word.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
     /// Three-tier launch: focus existing pane, else add window to session, else spawn fresh.
