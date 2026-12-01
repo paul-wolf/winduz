@@ -11,7 +11,7 @@ struct FavoritesView: View {
     @State private var pinned: Bool = true
     @FocusState private var fieldFocused: Bool
 
-    let onOpen: (String) -> Void
+    let onOpen: (_ path: String, _ inFinder: Bool) -> Void
     let onPinToggle: (Bool) -> Void
     let onEscape: () -> Void
 
@@ -28,6 +28,12 @@ struct FavoritesView: View {
                     .focused($fieldFocused)
                     .onSubmit { openSelected() }
                     .onChange(of: query) { _, _ in selectedIndex = 0 }
+                Button(action: { openSelected(inFinder: true) }) {
+                    Image(systemName: "folder")
+                }
+                .buttonStyle(.borderless)
+                .keyboardShortcut(.return, modifiers: .option)
+                .help("Open selected in Finder (⌥↩, or ⌥-click a row)")
                 Button(action: { state.showHelp.toggle() }) {
                     Image(systemName: state.showHelp ? "questionmark.circle.fill" : "questionmark.circle")
                 }
@@ -56,7 +62,7 @@ struct FavoritesView: View {
                                 .contentShape(Rectangle())
                                 .onTapGesture {
                                     selectedIndex = idx
-                                    onOpen(entry.path)
+                                    onOpen(entry.path, NSEvent.modifierFlags.contains(.option))
                                 }
                         }
                     }
@@ -174,9 +180,9 @@ struct FavoritesView: View {
         selectedIndex = max(0, min(count - 1, selectedIndex + delta))
     }
 
-    private func openSelected() {
+    private func openSelected(inFinder: Bool = false) {
         guard !state.showHelp, filtered.indices.contains(selectedIndex) else { return }
-        onOpen(filtered[selectedIndex].path)
+        onOpen(filtered[selectedIndex].path, inFinder)
     }
 
     private func reload() {

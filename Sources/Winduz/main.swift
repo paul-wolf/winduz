@@ -99,9 +99,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSSear
                     if #available(macOS 14.4, *) { item.subtitle = note } else { item.toolTip = note }
                 }
                 menu.addItem(item)
+
+                // Shown in place of the item above while ⌥ is held.
+                let finderItem = NSMenuItem(
+                    title: "\(indicator)\(entry.name)  —  open in Finder",
+                    action: #selector(openInFinder(_:)),
+                    keyEquivalent: ""
+                )
+                finderItem.target = self
+                finderItem.representedObject = entry.path
+                finderItem.keyEquivalentModifierMask = .option
+                finderItem.isAlternate = true
+                menu.addItem(finderItem)
             }
         }
         menu.addItem(.separator())
+        let dedupeItem = NSMenuItem(title: "Close Duplicate Finder Windows", action: #selector(closeDuplicateFinderWindows), keyEquivalent: "")
+        dedupeItem.target = self
+        menu.addItem(dedupeItem)
         let showItem = NSMenuItem(title: "Show Window", action: #selector(toggleWindow), keyEquivalent: "w")
         showItem.target = self
         menu.addItem(showItem)
@@ -119,11 +134,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSSear
         fillMenu()
     }
 
-    /// Enter in the search box opens the top result.
+    /// Enter in the search box opens the top result; ⌥Enter opens it in Finder.
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        guard selector == #selector(NSResponder.insertNewline(_:)), let first = shownEntries.first else { return false }
+        let inFinder = selector == #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:))
+        guard inFinder || selector == #selector(NSResponder.insertNewline(_:)),
+              let first = shownEntries.first else { return false }
         menu.cancelTracking()
-        Launcher.openPath(first.path)
+        Launcher.openPath(first.path, inFinder: inFinder)
         return true
     }
 
@@ -138,6 +155,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSSear
     @objc func openFavorite(_ sender: NSMenuItem) {
         guard let path = sender.representedObject as? String else { return }
         Launcher.openPath(path)
+    }
+
+    @objc func openInFinder(_ sender: NSMenuItem) {
+        guard let path = sender.representedObject as? String else { return }
+        Launcher.openPath(path, inFinder: true)
+    }
+
+    @objc func closeDuplicateFinderWindows() {
+        do {
+            try Finder.closeDuplicateWindows()
+        } catch {
+            NSLog("winduz: close duplicate Finder windows: \(error)")
+            let alert = NSAlert()
+            alert.messageText = "Couldn't close duplicate Finder windows"
+            alert.informativeText = "\(error)"
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+        }
     }
 }
 

@@ -119,9 +119,14 @@ public enum Launcher {
     }
 
     /// Three-tier launch: focus existing pane, else add window to session, else spawn fresh.
-    public static func openPath(_ path: String) {
+    /// With `inFinder`, show the directory in Finder instead.
+    public static func openPath(_ path: String, inFinder: Bool = false) {
         Store.shared.touch(path: path)
         VisitLog.shared.append(path: path)
+        if inFinder {
+            Finder.open(path)
+            return
+        }
         if let target = findPane(at: path) {
             NSLog("winduz: openPath pane exists \(target) for \(path)")
             let sessionWindow = target.split(separator: ".").first.map(String.init) ?? target

@@ -18,9 +18,9 @@ func tilde(_ path: String) -> String {
 struct Winduz: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "wz",
-        abstract: "Manage Winduz favorites and open directories in Ghostty+tmux.",
+        abstract: "Manage Winduz favorites and open directories in Ghostty+tmux or Finder.",
         discussion: "Run `wz cheat` for shell functions and keyboard shortcuts too.",
-        subcommands: [Add.self, List.self, Remove.self, Open.self, Touch.self, Visit.self, Top.self, Find.self, Info.self, Note.self, Cheat.self],
+        subcommands: [Add.self, List.self, Remove.self, Open.self, Touch.self, Visit.self, Top.self, Find.self, Info.self, Note.self, Dedupe.self, Cheat.self],
         defaultSubcommand: List.self
     )
 }
@@ -116,10 +116,13 @@ extension Winduz {
     }
 
     struct Open: ParsableCommand {
-        static let configuration = CommandConfiguration(abstract: "Open a favorite (or arbitrary path) in Ghostty+tmux.")
+        static let configuration = CommandConfiguration(abstract: "Open a favorite (or arbitrary path) in Ghostty+tmux or Finder.")
 
         @Argument(help: "Favorite name, favorite path, or arbitrary directory path. Defaults to current directory.")
         var query: String?
+
+        @Flag(name: .shortAndLong, help: "Open in Finder instead of Ghostty+tmux.")
+        var finder: Bool = false
 
         func run() throws {
             let query = query ?? FileManager.default.currentDirectoryPath
@@ -134,7 +137,20 @@ extension Winduz {
                 }
                 path = resolved
             }
-            Launcher.openPath(path)
+            Launcher.openPath(path, inFinder: finder)
+        }
+    }
+
+    struct Dedupe: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Close Finder windows and tabs that show a folder already open in another.")
+
+        func run() throws {
+            do {
+                let closed = try Finder.closeDuplicateWindows()
+                print(closed == 0 ? "no duplicate Finder windows" : "closed \(closed) duplicate Finder window\(closed == 1 ? "" : "s")")
+            } catch let error as Finder.ScriptError {
+                throw ValidationError(error.description)
+            }
         }
     }
 }

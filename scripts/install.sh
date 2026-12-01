@@ -22,6 +22,9 @@ mkdir -p "$BIN"
 rm -f "$BIN/Winduz" "$BIN/wz"
 cp .build/release/Winduz "$BIN/Winduz"
 cp .build/release/wz "$BIN/wz"
+# Re-sign so the signature binds the embedded Info.plist and carries the bundle
+# id, which macOS needs before it will ask for permission to control Finder.
+codesign --force --sign - --identifier com.paulwolf.winduz "$BIN/Winduz"
 echo "Installed: $BIN/Winduz"
 echo "Installed: $BIN/wz"
 

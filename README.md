@@ -1,6 +1,6 @@
 # winduz
 
-A macOS menu bar app and CLI for jumping between frequently-used directories in Ghostty + tmux.
+A macOS menu bar app and CLI for jumping between frequently-used directories in Ghostty + tmux (or Finder).
 
 Click (or key-pick) a favorite and winduz does the right thing:
 
@@ -9,6 +9,8 @@ Click (or key-pick) a favorite and winduz does the right thing:
 3. Else, launch a fresh Ghostty window with a new tmux session rooted at that path.
 
 The whole idea: one Ghostty window, one tmux session, many tmux windows — and a fast way to land wherever you need to be.
+
+Hold `⌥` (or pass `wz open -f`) to open the directory in Finder instead.
 
 ## Requirements
 
@@ -61,6 +63,7 @@ swift run Winduz
 - **Pin toggle** — inside the window, toggle between `.floating` and normal levels.
 - **Recently used first** — favorites are sorted by last-used timestamp.
 - **Visit tracking** — optional zsh hook records every `cd` into `visits.jsonl` with frecency scoring.
+- **Finder** — `⌥`-click or `⌥`-Enter opens a directory in Finder instead of a shell; "Close Duplicate Finder Windows" in the menu (or `wz dedupe`) closes every Finder window or tab showing a folder that another one already shows, keeping the frontmost. The first time, macOS asks to let Winduz (or your terminal, for `wz`) control Finder.
 - **Live reload** — edits to favorites via the CLI show up in the app without a restart (via filesystem watcher).
 - **Shared storage** — `~/Library/Application Support/Winduz/favorites.json` is the single source of truth for both the app and CLI.
 
@@ -71,13 +74,14 @@ wz                            # list favorites (default)
 wz ls [--all] [--tab]         # list favorites; --all adds most used projects (the menu's list); --tab for name<TAB>path
 wz add [path] [--name N]      # add favorite; path defaults to $PWD, name defaults to basename
 wz rm [name|path]             # remove favorite (defaults to $PWD)
-wz open [name|path|dir]       # open a favorite or any directory in Ghostty+tmux
+wz open [name|path|dir] [-f]  # open a favorite or any directory in Ghostty+tmux; -f opens it in Finder
 wz touch [name|path]          # mark as recently used (bumps it to the top)
 wz visit [path]               # record a visit (for chpwd hook)
 wz top [-l N] [--tree]        # top visited directories by frecency; --tree rolls up to git checkouts
 wz find <words...>            # search every visited or noted directory by name, path or note
 wz note [dir] [text...]       # set a note, or with no text generate a description; --ai, --all, --refresh, --clear, --list
 wz info [name|dir]            # visit history for a directory's tree (defaults to $PWD)
+wz dedupe                     # close duplicate Finder windows and tabs
 wz cheat                      # every command, shell function and keyboard shortcut
 ```
 
@@ -88,6 +92,7 @@ wz add                              # add current directory
 wz add ~/prj/foo --name foo
 wz open foo
 wz open /tmp                        # works with arbitrary dirs, not just favorites
+wz open -f foo                      # in Finder
 ```
 
 ## Directory descriptions
@@ -143,9 +148,10 @@ Then `source ~/.zshrc`.
 | typing        | Search names, paths and notes across all history |
 | `↑` / `↓`     | Move selection                            |
 | `Enter`       | Open selected                             |
+| `⌥Enter`      | Open selected in Finder                   |
 | `Esc`         | Clear filter if non-empty, else hide window |
 | `⌘/`          | Toggle help                               |
-| click         | Open that row                             |
+| click         | Open that row (`⌥`-click: in Finder)      |
 
 ## Storage
 

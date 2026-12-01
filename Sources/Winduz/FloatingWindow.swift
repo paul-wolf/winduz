@@ -46,8 +46,8 @@ final class FloatingWindowController {
     private func buildPanel() {
         let view = FavoritesView(
             state: state,
-            onOpen: { path in
-                Launcher.openPath(path)
+            onOpen: { path, inFinder in
+                Launcher.openPath(path, inFinder: inFinder)
             },
             onPinToggle: { [weak self] pinned in
                 self?.panel?.level = pinned ? .floating : .normal
