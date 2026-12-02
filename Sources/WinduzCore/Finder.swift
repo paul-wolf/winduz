@@ -66,6 +66,23 @@ public enum Finder {
             return closed
         end tell
         """
+        return try run(source)
+    }
+
+    /// Close every Finder window and tab. Returns how many were closed.
+    @discardableResult
+    public static func closeAllWindows() throws -> Int {
+        try run("""
+        tell application "Finder"
+            set n to count of Finder windows
+            close every Finder window
+            return n
+        end tell
+        """)
+    }
+
+    /// Run an AppleScript that returns an integer.
+    private static func run(_ source: String) throws -> Int {
         var info: NSDictionary?
         guard let result = NSAppleScript(source: source)?.executeAndReturnError(&info) else {
             throw ScriptError(

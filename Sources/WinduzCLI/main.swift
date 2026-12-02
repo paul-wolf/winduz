@@ -191,10 +191,14 @@ extension Winduz {
     struct Dedupe: ParsableCommand {
         static let configuration = CommandConfiguration(abstract: "Close Finder windows and tabs that show a folder already open in another.")
 
+        @Flag(name: .shortAndLong, help: "Close every Finder window, not just duplicates.")
+        var all: Bool = false
+
         func run() throws {
             do {
-                let closed = try Finder.closeDuplicateWindows()
-                print(closed == 0 ? "no duplicate Finder windows" : "closed \(closed) duplicate Finder window\(closed == 1 ? "" : "s")")
+                let closed = all ? try Finder.closeAllWindows() : try Finder.closeDuplicateWindows()
+                let kind = all ? "" : " duplicate"
+                print(closed == 0 ? "no\(kind) Finder windows" : "closed \(closed)\(kind) Finder window\(closed == 1 ? "" : "s")")
             } catch let error as Finder.ScriptError {
                 throw ValidationError(error.description)
             }

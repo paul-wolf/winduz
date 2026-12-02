@@ -38,7 +38,7 @@ public enum Help {
                 HelpItem("wz note [dir] [text...]", "Set a note, or with no text generate a description; --ai, --all, --refresh, --clear, --list"),
                 HelpItem("wz info [name|dir]", "Visit history for a directory's tree"),
                 HelpItem("wz saved [words] [-f] [-c] [--dir]", "Files recently saved under ~; -f reveals the newest in Finder, -c copies its path, --dir prints its folder"),
-                HelpItem("wz dedupe", "Close Finder windows and tabs showing a folder already open in another"),
+                HelpItem("wz dedupe [--all]", "Close Finder windows and tabs showing a folder already open in another; --all closes every one"),
                 HelpItem("wz cheat", "Show this cheat sheet"),
             ]),
             HelpSection(title: "Window", items: [

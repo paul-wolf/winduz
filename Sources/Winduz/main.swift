@@ -106,6 +106,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSSear
         let dedupeItem = NSMenuItem(title: "Close Duplicate Finder Windows", action: #selector(closeDuplicateFinderWindows), keyEquivalent: "")
         dedupeItem.target = self
         menu.addItem(dedupeItem)
+        let closeAllItem = NSMenuItem(title: "Close All Finder Windows", action: #selector(closeAllFinderWindows), keyEquivalent: "")
+        closeAllItem.target = self
+        menu.addItem(closeAllItem)
         let showItem = NSMenuItem(title: "Show Window", action: #selector(toggleWindow), keyEquivalent: "w")
         showItem.target = self
         menu.addItem(showItem)
@@ -209,12 +212,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSSear
     }
 
     @objc func closeDuplicateFinderWindows() {
+        runFinderScript("close duplicate Finder windows") { try Finder.closeDuplicateWindows() }
+    }
+
+    @objc func closeAllFinderWindows() {
+        runFinderScript("close all Finder windows") { try Finder.closeAllWindows() }
+    }
+
+    private func runFinderScript(_ what: String, _ body: () throws -> Int) {
         do {
-            try Finder.closeDuplicateWindows()
+            _ = try body()
         } catch {
-            NSLog("winduz: close duplicate Finder windows: \(error)")
+            NSLog("winduz: \(what): \(error)")
             let alert = NSAlert()
-            alert.messageText = "Couldn't close duplicate Finder windows"
+            alert.messageText = "Couldn't \(what)"
             alert.informativeText = "\(error)"
             NSApp.activate(ignoringOtherApps: true)
             alert.runModal()

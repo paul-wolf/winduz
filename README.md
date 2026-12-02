@@ -64,7 +64,7 @@ swift run Winduz
 - **Recently used first** — favorites are sorted by last-used timestamp.
 - **Visit tracking** — optional zsh hook records every `cd` into `visits.jsonl` with frecency scoring.
 - **Copy path** — `⌘`-click any directory or recently saved file in the menu to copy its path. Hover a row to see what click, `⌥` and `⌘` do.
-- **Finder** — `⌥`-click or `⌥`-Enter opens a directory in Finder instead of a shell; "Close Duplicate Finder Windows" in the menu (or `wz dedupe`) closes every Finder window or tab showing a folder that another one already shows, keeping the frontmost. The first time, macOS asks to let Winduz (or your terminal, for `wz`) control Finder.
+- **Finder** — `⌥`-click or `⌥`-Enter opens a directory in Finder instead of a shell; "Close Duplicate Finder Windows" in the menu (or `wz dedupe`) closes every Finder window or tab showing a folder that another one already shows, keeping the frontmost; "Close All Finder Windows" (or `wz dedupe --all`) closes them all. The first time, macOS asks to let Winduz (or your terminal, for `wz`) control Finder.
 - **Recently Saved** — macOS has no "file saved" event, so the app watches `~` with FSEvents and records files that look saved: anything written outside `~/Library`, dot-directories, git checkouts and build/temp clutter (iCloud Drive and `~/Library/CloudStorage` count; app containers and app-state files like `.plist` and SQLite don't). The last few appear in the menu; click one to reveal it in Finder, `⌥`-click to open its folder in Ghostty+tmux, `⌘`-click to copy its path. Only recorded while the app runs. macOS may ask once to let Winduz access Desktop, Documents and Downloads.
 - **Live reload** — edits to favorites via the CLI show up in the app without a restart (via filesystem watcher).
 - **Shared storage** — `~/Library/Application Support/Winduz/favorites.json` is the single source of truth for both the app and CLI.
@@ -84,7 +84,7 @@ wz find <words...>            # search every visited or noted directory by name,
 wz note [dir] [text...]       # set a note, or with no text generate a description; --ai, --all, --refresh, --clear, --list
 wz info [name|dir]            # visit history for a directory's tree (defaults to $PWD)
 wz saved [words] [-f] [-c]    # files recently saved under ~; -f reveals the newest (match) in Finder, -c copies its path
-wz dedupe                     # close duplicate Finder windows and tabs
+wz dedupe [--all]             # close duplicate Finder windows and tabs; --all closes every one
 wz cheat                      # every command, shell function and keyboard shortcut
 ```
 
