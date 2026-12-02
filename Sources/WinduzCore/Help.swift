@@ -37,6 +37,7 @@ public enum Help {
                 HelpItem("wz find <words...>", "Search every visited or noted directory by name, path or note"),
                 HelpItem("wz note [dir] [text...]", "Set a note, or with no text generate a description; --ai, --all, --refresh, --clear, --list"),
                 HelpItem("wz info [name|dir]", "Visit history for a directory's tree"),
+                HelpItem("wz saved [words] [-f] [-c] [--dir]", "Files recently saved under ~; -f reveals the newest in Finder, -c copies its path, --dir prints its folder"),
                 HelpItem("wz dedupe", "Close Finder windows and tabs showing a folder already open in another"),
                 HelpItem("wz cheat", "Show this cheat sheet"),
             ]),
@@ -53,11 +54,14 @@ public enum Help {
                 HelpItem("typing", "Search all history from the box at the top of the menu"),
                 HelpItem("Enter", "Open the top result, or the highlighted one after ↑ / ↓"),
                 HelpItem("⌥", "Hold to open in Finder instead (click or Enter)"),
+                HelpItem("⌘-click", "Copy the directory's path"),
+                HelpItem("Recently Saved", "Click reveals the file in Finder; ⌥-click opens its folder in Ghostty+tmux; ⌘-click copies its path"),
             ]),
             HelpSection(title: "Files", items: [
                 HelpItem(abbreviate(Store.shared.fileURL.path), "Favorites"),
                 HelpItem(abbreviate(VisitLog.shared.fileURL.path), "Visit log"),
                 HelpItem(abbreviate(Notes.shared.fileURL.path), "Notes"),
+                HelpItem(abbreviate(SaveLog.shared.fileURL.path), "Recently saved files"),
             ]),
         ]
     }
@@ -87,6 +91,7 @@ public enum Help {
         "wzcd": "Fuzzy-pick a favorite and cd to it in this shell",
         "wzgo": "Open a favorite in Ghostty+tmux; fuzzy-pick if no argument",
         "_wz_visit": "Record the current directory in the visit log",
+        "wzs": "cd to the folder of the newest saved file (optionally matching words)",
     ]
 
     /// Functions and aliases in the user's zshrc that call `wz`, so the help

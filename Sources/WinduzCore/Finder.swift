@@ -27,6 +27,18 @@ public enum Finder {
         }
     }
 
+    /// Open the file's folder in Finder with the file selected.
+    public static func reveal(_ path: String) {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        task.arguments = ["-R", path]
+        do {
+            try task.run()
+        } catch {
+            NSLog("winduz: failed to reveal \(path) in Finder: \(error)")
+        }
+    }
+
     /// Close every Finder window or tab showing a folder that a window further
     /// to the front already shows. Windows without a folder (Recents, search
     /// results) are left alone. Returns how many were closed.

@@ -20,7 +20,7 @@ struct Winduz: ParsableCommand {
         commandName: "wz",
         abstract: "Manage Winduz favorites and open directories in Ghostty+tmux or Finder.",
         discussion: "Run `wz cheat` for shell functions and keyboard shortcuts too.",
-        subcommands: [Add.self, List.self, Remove.self, Open.self, Touch.self, Visit.self, Top.self, Find.self, Info.self, Note.self, Dedupe.self, Cheat.self],
+        subcommands: [Add.self, List.self, Remove.self, Open.self, Touch.self, Visit.self, Top.self, Find.self, Info.self, Note.self, Saved.self, Dedupe.self, Cheat.self],
         defaultSubcommand: List.self
     )
 }
@@ -138,6 +138,53 @@ extension Winduz {
                 path = resolved
             }
             Launcher.openPath(path, inFinder: finder)
+        }
+    }
+
+    struct Saved: ParsableCommand {
+        static let configuration = CommandConfiguration(
+            abstract: "List files recently saved anywhere under ~, newest first.",
+            discussion: """
+                Recorded by the menu bar app while it runs: any file written outside \
+                ~/Library, dot-directories and git checkouts (iCloud Drive and other \
+                cloud folders count). Example: wz saved -f pdf
+                """
+        )
+
+        @Argument(help: "Only files whose path contains all of these words (case-insensitive).")
+        var words: [String] = []
+
+        @Option(name: .shortAndLong, help: "Max entries to list.")
+        var limit: Int = 15
+
+        @Flag(name: .shortAndLong, help: "Reveal the newest match in Finder.")
+        var finder: Bool = false
+
+        @Flag(name: .shortAndLong, help: "Copy the newest match's path to the clipboard.")
+        var copy: Bool = false
+
+        @Flag(name: .long, help: "Print the newest match's folder (for cd \"$(wz saved --dir)\").")
+        var dir: Bool = false
+
+        func run() throws {
+            let needles = words.map { $0.lowercased() }
+            let matches = SaveLog.shared.recent(limit: 500)
+                .filter { save in needles.allSatisfy { save.path.lowercased().contains($0) } }
+            guard let newest = matches.first else {
+                if dir || finder || copy { throw ValidationError("no recently saved file\(needles.isEmpty ? "" : " matches")") }
+                print(needles.isEmpty ? "(no saves recorded — is the Winduz menu bar app running?)" : "(no match)")
+                return
+            }
+            if finder { Finder.reveal(newest.path) }
+            if copy {
+                Clipboard.copy(newest.path)
+                if !dir { print("copied \(tilde(newest.path))") }
+            }
+            if dir { print((newest.path as NSString).deletingLastPathComponent) }
+            if finder || dir || copy { return }
+            for save in matches.prefix(limit) {
+                print("\(History.ago(save.ts).padding(toLength: 8, withPad: " ", startingAt: 0))  \(tilde(save.path))")
+            }
         }
     }
 
